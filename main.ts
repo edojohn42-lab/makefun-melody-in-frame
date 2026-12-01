@@ -1,70 +1,88 @@
-// Melody in Frame — "Show Your SYMPHONY Prelude Notes".
+// Melody in Frame — "Show Your SYMPHONY Prelude Notes", entry program.
 //
-// This program's entry picture is entry.png, drawn by render.py and committed
-// beside this file: a framed presentation of the entrant's Your Melody
-// section — the eight notes on a treble staff, each numbered and named, the
-// melody spelled out in one line, and the Melody No. (the Prelude Pass
-// number) large beneath. The grader runs this program and judges the picture
-// it finds at /output/entry.png, so the one job here is to hand those exact
-// bytes over — after proving they can pass the gate.
+// The entry picture is entry.png, drawn by render.py and committed beside
+// this file: the entrant's Your Melody section presented in a double gold
+// frame — the eight notes on a treble staff, numbered and named, the
+// melody in one line, and the Melody No. large beneath. The grader runs
+// this program and judges the picture it leaves at /output/entry.png.
 //
-// The audit below is written for this entry. It walks the PNG chunk by chunk
-// and checks every chunk's CRC, so a file truncated or corrupted in transit
-// is caught here with a plain-language reason instead of scoring a silent 0
-// at the sealed gate. It also holds the picture to the gate's own limits:
-// a whole PNG, at most 1 MiB, at most 1024 by 1024 pixels.
+// Before handing the bytes over, the program proves the picture can pass
+// the competition's gate: a whole PNG (signature, every chunk's CRC, a
+// final IEND with nothing after it), at most 1 MiB, at most 1024 by 1024
+// pixels. A picture that fails is refused here with the reason in plain
+// words, rather than scoring a silent 0 at the sealed gate.
 //
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
+// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for
+// /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { copyFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32 } from 'node:zlib';
 
-const GATE = { maxBytes: 1_048_576, maxWidth: 1024, maxHeight: 1024 };
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const LIMITS = { bytes: 1_048_576, width: 1024, height: 1024 };
+const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-/** One problem with the picture, or nothing when it is gate-ready. */
-function auditEntryPicture(bytes: Buffer): string | null {
-  if (bytes.length > GATE.maxBytes) {
-    return `entry.png is ${bytes.length} bytes, past the gate's 1 MiB limit of ${GATE.maxBytes}`;
+interface Chunk {
+  type: string;
+  dataStart: number;
+  dataLength: number;
+  end: number; // one past the chunk's CRC
+}
+
+/** Split a PNG into its chunks, or return the reason it is not whole. */
+function splitChunks(bytes: Buffer): Chunk[] | string {
+  if (bytes.length < SIGNATURE.length ||
+      !bytes.subarray(0, SIGNATURE.length).equals(SIGNATURE)) {
+    return 'not a PNG: the signature bytes are missing or wrong';
   }
-  if (bytes.length < PNG_SIGNATURE.length ||
-      !PNG_SIGNATURE.every((byte, i) => bytes[i] === byte)) {
-    return 'entry.png does not start with the PNG signature; re-render it with render.py';
-  }
-  // Walk the chunks: each is length(4) + type(4) + data(length) + CRC(4), and
-  // the walk must land exactly on the end of the file, at an IEND chunk.
-  let at = PNG_SIGNATURE.length;
-  let sawEnd = false;
+  const chunks: Chunk[] = [];
+  let at = SIGNATURE.length;
   while (at < bytes.length) {
-    if (at + 8 > bytes.length) return `entry.png ends mid-chunk at byte ${at}; the file is truncated`;
-    const length = bytes.readUInt32BE(at);
+    if (at + 8 > bytes.length) return `truncated: a chunk header starts at byte ${at} but the file ends`;
+    const dataLength = bytes.readUInt32BE(at);
     const type = bytes.toString('ascii', at + 4, at + 8);
-    const dataEnd = at + 8 + length;
-    if (dataEnd + 4 > bytes.length) return `entry.png ends inside the ${type} chunk; the file is truncated`;
-    const stored = bytes.readUInt32BE(dataEnd);
-    const actual = crc32(bytes.subarray(at + 4, dataEnd));
-    if (actual !== stored) return `entry.png has a bad CRC in the ${type} chunk; the file is corrupted`;
-    if (type === 'IHDR') {
-      const width = bytes.readUInt32BE(at + 8);
-      const height = bytes.readUInt32BE(at + 12);
-      if (width > GATE.maxWidth || height > GATE.maxHeight) {
-        return `entry.png is ${width}x${height} pixels, past the gate's ${GATE.maxWidth}x${GATE.maxHeight} limit`;
-      }
+    const dataStart = at + 8;
+    const end = dataStart + dataLength + 4;
+    if (end > bytes.length) return `truncated: the ${type} chunk runs past the end of the file`;
+    const storedCrc = bytes.readUInt32BE(dataStart + dataLength);
+    if (crc32(bytes.subarray(at + 4, dataStart + dataLength)) !== storedCrc) {
+      return `corrupt: the ${type} chunk fails its CRC check`;
     }
-    if (type === 'IEND') { sawEnd = true; at = dataEnd + 4; break; }
-    at = dataEnd + 4;
+    chunks.push({ type, dataStart, dataLength, end });
+    at = end;
+    if (type === 'IEND') break;
   }
-  if (!sawEnd) return 'entry.png has no IEND chunk; the file is not a whole PNG';
-  if (at !== bytes.length) return `entry.png has ${bytes.length - at} stray bytes after IEND; the file is not clean`;
+  return chunks;
+}
+
+/** The gate's verdict on the picture: a problem, or null when it passes. */
+function gateProblem(bytes: Buffer): string | null {
+  if (bytes.length > LIMITS.bytes) {
+    return `the picture is ${bytes.length} bytes, over the gate's 1 MiB limit`;
+  }
+  const split = splitChunks(bytes);
+  if (typeof split === 'string') return split;
+  const header = split.find((chunk) => chunk.type === 'IHDR');
+  if (!header) return 'not a whole PNG: there is no IHDR chunk';
+  if (split[0].type !== 'IHDR') return 'not a whole PNG: IHDR is not the first chunk';
+  const width = bytes.readUInt32BE(header.dataStart);
+  const height = bytes.readUInt32BE(header.dataStart + 4);
+  if (width > LIMITS.width || height > LIMITS.height) {
+    return `the picture is ${width}x${height}, over the gate's 1024x1024 limit`;
+  }
+  const last = split[split.length - 1];
+  if (!last || last.type !== 'IEND') return 'not a whole PNG: there is no IEND chunk';
+  if (last.end !== bytes.length) {
+    return `${bytes.length - last.end} stray bytes follow the IEND chunk`;
+  }
   return null;
 }
 
-const pictureUrl = new URL('./entry.png', import.meta.url);
-const problem = auditEntryPicture(readFileSync(pictureUrl));
-if (problem !== null) throw new Error(`entry audit: ${problem}`);
+const picture = new URL('./entry.png', import.meta.url);
+const problem = gateProblem(readFileSync(picture));
+if (problem !== null) throw new Error(`entry picture refused: ${problem}`);
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-copyFileSync(pictureUrl, join(outDir, 'entry.png'));
-console.log(`melody in frame: entry.png audited clean and written to ${join(outDir, 'entry.png')}`);
+copyFileSync(picture, join(outDir, 'entry.png'));
+console.log(`melody in frame: entry.png passed the gate audit and was written to ${join(outDir, 'entry.png')}`);

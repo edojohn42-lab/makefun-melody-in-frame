@@ -12,17 +12,24 @@ The entry picture is a framed presentation of the entrant's **Your Melody**
 section from SYMPHONY Prelude (Rhapsody No. 1, Season 1):
 
 - the eight notes of the melody — **E4 · G4 · A4 · C5 · B4 · A4 · G4 · E4** —
-  drawn as quarter notes on a treble staff, each one numbered (1–8) and
-  named beneath the staff, and the melody spelled out again in one line so
-  it reads at a glance;
-- the **Melody No. 742** — the Prelude Pass number — set large beneath it;
-- all of it inside a double gold frame on a dark ground, with the SYMPHONY
-  Prelude header above and nothing competing with the notes or the number.
+  drawn as quarter notes on a treble staff, each one numbered (1–8) in a
+  gold ring and named beneath the staff, and the melody spelled out again
+  in one line so it reads at a glance;
+- the **Melody No. 742** — the Prelude Pass number — set very large
+  beneath it, with the pass named again in the footer line;
+- all of it inside a double gold frame with diamond corners on a dark
+  ground, with the SYMPHONY Prelude header above and nothing competing
+  with the notes or the number.
+
+This second version keeps the first version's design and enlarges
+everything the judge has to read: a taller staff, bigger noteheads,
+larger note names and one-line melody, a much larger Melody No., and the
+dead space between sections taken out.
 
 ## Files
 
 - `render.py` — draws the picture with Pillow at twice size and downscales
-  it to `entry.png`, 1024×1024 (about 175 KB, inside the gate's 1 MiB cap).
+  it to `entry.png`, 1024×1024 (about 193 KB, inside the gate's 1 MiB cap).
 - `entry.png` — the picture itself, committed so the grader sees these
   exact bytes.
 - `main.ts` — the program the grader runs (Node 22). Before copying
