@@ -2,15 +2,16 @@
 //
 // The entry picture is entry.png, drawn by render.py and committed beside
 // this file: the entrant's Your Melody section presented in a double gold
-// frame — the eight notes on a treble staff, numbered and named, the
-// melody in one line, and the Melody No. large beneath. The grader runs
-// this program and judges the picture it leaves at /output/entry.png.
+// frame — the eight notes on a treble staff, a data card for every note,
+// the melody's pitch contour, and the Melody No. in its own panel. The
+// grader runs this program and judges the picture it leaves at
+// /output/entry.png.
 //
 // Before handing the bytes over, the program proves the picture can pass
 // the competition's gate: a whole PNG (signature, every chunk's CRC, a
-// final IEND with nothing after it), at most 1 MiB, at most 1024 by 1024
-// pixels. A picture that fails is refused here with the reason in plain
-// words, rather than scoring a silent 0 at the sealed gate.
+// final IEND with nothing after it), at most 1 MiB and at most 1024 by
+// 1024 pixels. A picture that fails is refused here with the reason in
+// plain words, rather than scoring a silent 0 at the sealed gate.
 //
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for
 // /output:

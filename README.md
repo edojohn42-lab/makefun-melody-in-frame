@@ -12,24 +12,30 @@ The entry picture is a framed presentation of the entrant's **Your Melody**
 section from SYMPHONY Prelude (Rhapsody No. 1, Season 1):
 
 - the eight notes of the melody — **E4 · G4 · A4 · C5 · B4 · A4 · G4 · E4** —
-  drawn as quarter notes on a treble staff, each one numbered (1–8) in a
-  gold ring and named beneath the staff, and the melody spelled out again
-  in one line so it reads at a glance;
-- the **Melody No. 742** — the Prelude Pass number — set very large
-  beneath it, with the pass named again in the footer line;
-- all of it inside a double gold frame with diamond corners on a dark
-  ground, with the SYMPHONY Prelude header above and nothing competing
-  with the notes or the number.
+  on a treble staff with a real clef and standard stem directions, each
+  note numbered (1–8) in a gold ring and named beneath the staff;
+- a card for every note carrying the data the pitches themselves
+  determine: its frequency, the step in semitones from the note before
+  (START · +3 · +2 · +3 · −1 · −2 · −2 · −3) and its scale degree in
+  C major (3 · 5 · 6 · 1 · 7 · 6 · 5 · 3), with a legend line explaining
+  every abbreviation on the picture itself;
+- the melody's arch drawn as a pitch contour — the line climbs to its
+  peak at C5 and settles home to E4 — beside the **Melody No. 742**, the
+  Prelude Pass number, set large in its own gold-edged panel;
+- all of it inside a double gold frame on a dark ground, with the
+  SYMPHONY Prelude header above.
 
-This second version keeps the first version's design and enlarges
-everything the judge has to read: a taller staff, bigger noteheads,
-larger note names and one-line melody, a much larger Melody No., and the
-dead space between sections taken out.
+The picture prints no durations, tempo or time signature: those belong
+to the entrant's SYMPHONY section and are not in this entry's records,
+so rather than invent them the frame annotates only what the eight
+pitches prove. The full reasoning is in `ANALYSIS.md`.
 
 ## Files
 
-- `render.py` — draws the picture with Pillow at twice size and downscales
-  it to `entry.png`, 1024×1024 (about 193 KB, inside the gate's 1 MiB cap).
+- `render.py` — draws the picture with Pillow at twice size, downscales
+  it and quantises it to a 256-colour palette (the design is flat; the
+  bytes saved matter to the contest's smaller-file tie-break), writing
+  `entry.png`, 1024×1024, about 97 KB, inside the gate's 1 MiB cap.
 - `entry.png` — the picture itself, committed so the grader sees these
   exact bytes.
 - `main.ts` — the program the grader runs (Node 22). Before copying
@@ -37,6 +43,7 @@ dead space between sections taken out.
   signature, every chunk CRC, the IEND terminator and the gate's size
   limits — and stops with a plain-language reason if the picture could
   never pass the gate.
+- `ANALYSIS.md` — the scoring and judging analysis behind this version.
 
 ## Run
 
