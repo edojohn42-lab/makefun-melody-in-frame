@@ -1,7 +1,9 @@
-// Melody in Frame — "Show Your SYMPHONY Prelude Notes", entry program.
+// Melody in Frame — "Show Your SYMPHONY Prelude Notes", entry program (v5).
 //
 // The entry picture is entry.png, drawn by render.py and committed beside
-// this file: the entrant's Your Melody section presented in a double gold
+// this file: the entrant's own Your Melody section — Prelude Pass
+// No. 841, the eight notes the chain derives from the holder's wallet
+// (A5 G4 D5 C4 G5 D4 D5 A4, beats 1 1/2 1 1/2 1 1/2 1 1) — presented in a double gold
 // frame — the eight notes on a treble staff, a data card for every note,
 // the melody's pitch contour, and the Melody No. in its own panel. The
 // grader runs this program and judges the picture it leaves at
